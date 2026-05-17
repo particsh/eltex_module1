@@ -1,9 +1,9 @@
 #include <linux/module.h>
 #include <linux/init.h>
-#include <linux/tty.h>          /* For fg_console, MAX_NR_CONSOLES */
-#include <linux/kd.h>           /* For KDSETLED */
+#include <linux/tty.h>          
+#include <linux/kd.h>           
 #include <linux/vt.h>
-#include <linux/console_struct.h>       /* For vc_cons */
+#include <linux/console_struct.h>       
 #include <linux/vt_kern.h>
 #include <linux/timer.h>
 #include <linux/printk.h> 
@@ -16,20 +16,26 @@ MODULE_DESCRIPTION("blink keyboard by write in file");
 
 static struct kobject *example_kobject;
 static unsigned int sysfs_info;
-
 struct timer_list my_timer;
 struct tty_driver *my_driver;;
 static int led_mask = 0;
 #define BLINK_DELAY   HZ/5
 #define RESTORE_LEDS  0xFF
 #define DIR_NAME "sys_communicate"
+#define FILE_NAME "keyboard_communicate"
 
 static void my_timer_func(struct timer_list *ptr)
 {
     static int toggle = 0;
+    int state = 0;
     toggle = !toggle; // меняем значения каждым вызовоом
 
-    int state = toggle ? led_mask : RESTORE_LEDS; // в зависимости от состояния включаем выключаем лампочки
+    // в зависимости от состояния включаем выключаем лампочки
+    if (toggle){
+        state = led_mask;
+    } else{
+        state = RESTORE_LEDS;
+    }
 
         (my_driver->ops->ioctl) (vc_cons[fg_console].d->port.tty, KDSETLED,
                             state);
@@ -48,7 +54,7 @@ static ssize_t foo_store(struct kobject *kobj, struct kobj_attribute *attr,
 {
         sscanf(buf, "%u", &sysfs_info);
         led_mask = sysfs_info & 0x07; // применяем маску дабы получить нужный формат
-        del_timer(&my_timer); // удаляем на всякий старый таймер
+        timer_delete(&my_timer); // удаляем на всякий старый таймер
 
         if (led_mask != 0){ // если не ноль - включаем таймер 
                 timer_setup(&my_timer, my_timer_func, 0);
@@ -62,7 +68,7 @@ static ssize_t foo_store(struct kobject *kobj, struct kobj_attribute *attr,
 }
  
  
-static struct kobj_attribute foo_attribute =__ATTR(test, 0660, foo_show,
+static struct kobj_attribute foo_attribute =__ATTR(FILE_NAME, 0660, foo_show,
                                                    foo_store);
 
 
@@ -102,7 +108,7 @@ static void __exit blink_keyboard_sysfs_exit(void){
         pr_debug ("Module uninitialized successfully \n");
         kobject_put(example_kobject);
         printk(KERN_INFO "kbleds: unloading...\n");
-        del_timer(&my_timer);
+        timer_delete(&my_timer);
         (my_driver->ops->ioctl) (vc_cons[fg_console].d->port.tty, KDSETLED,
                             RESTORE_LEDS);
 
