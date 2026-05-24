@@ -29,9 +29,13 @@ typedef struct client{
     client *next;
 }client;
 
+
+
 void cycle_server(char *server_ip, char* server_port);
 
 void cycle_client(char *client_ip, char* client_port, char* server_ip, char* server_port);
+
+
 
 
 

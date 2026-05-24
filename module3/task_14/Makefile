@@ -4,21 +4,18 @@ CFLAGS = -Wall -Wextra -Werror
 
 # каталоги
 SRC_DIR = .
-TEST_DIR = tests
-
 
 # файлы
 SRC_FILES = $(wildcard $(SRC_DIR)/*.c)
 
-# цель и тесты
+# цель
 TARGET = bin/app
-TEST_TARGET = bin/test_runner
 
-all: build
+all: build 
 
 build: $(SRC_FILES)
 	mkdir -p bin
-	$(CC) $(CFLAGS) -o $(TARGET) $(SRC_FILES) -pthread
+	$(CC) $(CFLAGS) -o $(TARGET) $(SRC_FILES)
 
 clean:
 	rm -rf bin/ report/ *.dSYM *.out *.o
@@ -32,6 +29,6 @@ leaks_check:
 	rm *.info
 
 cpp_check:
-	cppcheck --enable=all --suppress=missingIncludeSystem ./
+	cppcheck --enable=all --suppress=missingIncludeSystem --suppress=checkersReport ./
 
 rebuild: clean all

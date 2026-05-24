@@ -4,39 +4,37 @@ CFLAGS = -Wall -Wextra -Werror
 
 # каталоги
 SRC_DIR = .
-TEST_DIR = tests
-UNITY_DIR = unity
-
 
 # файлы
 SRC_FILES = $(wildcard $(SRC_DIR)/*.c)
-TEST_FILES = $(wildcard $(TEST_DIR)/*.c) $(UNITY_DIR)/unity.c
 
-# цель и тесты
+# цель
 TARGET1 = bin/producer
 TARGET2 = bin/consumer
-TEST_TARGET = bin/test_runner
 
 all: build 
 
 build: $(SRC_FILES)
 	mkdir -p bin
+	touch test
 	$(CC) $(CFLAGS) -o $(TARGET1) producer.c source.c
 	$(CC) $(CFLAGS) -o $(TARGET2) consumer.c source.c
 
 clean:
-	rm -rf bin/ report/ *.dSYM *.out *.o
+	rm -rf bin/ report/ *.dSYM *.out *.o test
 	rm -rf report/ *.dSYM
-
 
 style_check:
 	clang-format -n  *.c *.h 
 
 leaks_check:
-	valgrind --tool=memcheck --leak-check=yes ./$(TEST_TARGET)
-	rm *.info
+	touch test
+	valgrind --tool=memcheck --leak-check=yes ./$(TARGET1) test
+	valgrind --tool=memcheck --leak-check=yes ./$(TARGET2) test
+	valgrind --tool=memcheck --leak-check=yes ./$(TARGET2) test
+	rm *.info test
 
 cpp_check:
-	cppcheck --enable=all --suppress=missingIncludeSystem ./
+	cppcheck --enable=all --suppress=missingIncludeSystem --suppress=checkersReport ./
 
 rebuild: clean all

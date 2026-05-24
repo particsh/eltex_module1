@@ -3,12 +3,12 @@
 
 #define _GNU_SOURCE
 
+#include <fcntl.h>
 #include <signal.h>
 #include <unistd.h>
-#include <fcntl.h>
 
 void cycle(); // основной цикл программы
-int int_to_string(int increment, char* buffer); // перевод целого в строчку
+int int_to_string(int increment, char *buffer); // перевод целого в строчку
 void handle_signal(int sig); // обработчик сигналов
 
 #endif

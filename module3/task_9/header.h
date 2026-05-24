@@ -3,24 +3,31 @@
 
 #define _POSIX_C_SOURCE 200809L
 
+#include <fcntl.h>
+#include <semaphore.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <unistd.h>
-#include <sys/wait.h>
-#include <sys/mman.h>
-#include <semaphore.h>
-#include <time.h>
 #include <string.h>
-#include <fcntl.h>
+#include <sys/mman.h>
+#include <sys/wait.h>
+#include <time.h>
+#include <unistd.h>
 
-#define MAX_NUM 150
-#define MAX_LEN_OF_NUMS 50
-#define MAX_LINE_SIZE 512
-#define NAME_SEM "/file_semaphore"
+#define MAX_NUM 150 // максимальное число для рандома
+#define MAX_LEN_OF_NUMS 50 // максимальная количество чисел
+#define MAX_LINE_SIZE 512 // максимальная длина строки
+#define NAME_SEM "/file_semaphore" // имя для файла семафора
 
+// обработка строки
+void processing_line(const char *line, int *max, int *min);
 
-void processing_line(const char* line, int *max, int *min);
-int generate_random_line(char **line);
-void cycle(char* filename);
+// генерация рандомной строки
+void generate_random_line(char **line);
+
+// возвращает количество цифр в неотрицательном числе
+int num_of_tens(int num);
+
+// основной цикл программы
+void cycle(const char *filename);
 
 #endif

@@ -1,10 +1,10 @@
 #ifndef HEADER_H_
 #define HEADER_H_
 
+#include <fcntl.h>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
-#include <fcntl.h>
 
 // дефайны для статических массивов
 
@@ -35,12 +35,14 @@ void menu(Person *target, int size); // менюшка
 int del_person(Person *target, int size); // удаление человека из списка
 int add_person(Person *target, int size); // добавление человека из списка
 int edit_person(Person *target, int size); // редактор человека из списка
-int check_person(Person *target, int size); // просмотр человека из списка
-int check_actual_size(Person *target, int size); // актуальный размер массива
-int find_first_free(Person *target, int size); // первая свободная ячейка в массиве
-int safe_read_int(char *prompt); // безопасное чтение целого числа + сообщение
-void safe_read_string(char *buffer, int max_len, char *prompt); // безопасное чтение строки + сообщение
+int check_person(const Person *target, int size); // просмотр человека из списка
+int check_actual_size(const Person *target, int size); // актуальный размер массива
+int find_first_free(const Person *target,
+                    int size); // первая свободная ячейка в массиве
+int safe_read_int(const char *prompt); // безопасное чтение целого числа + сообщение
+void safe_read_string(char *buffer, int max_len,
+                      const char *prompt); // безопасное чтение строки + сообщение
 int read_file(Person *target, int max_size); // чтение файла
-int write_file(Person *target, int size); // запись в файл
+int write_file(Person *target, int size);    // запись в файл
 
 #endif

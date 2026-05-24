@@ -9,22 +9,27 @@
 #include <time.h>
 #include <unistd.h>
 
-#include <sys/types.h>
 #include <sys/ipc.h>
 #include <sys/sem.h>
+#include <sys/types.h>
 
-#define MAX_NUM 150
-#define MAX_LEN_OF_NUMS 50
-#define MAX_LINE_SIZE 512
+#define MAX_NUM 150 // максимальное число для рандома
+#define MAX_LEN_OF_NUMS 50 // максимальная количество чисел
+#define MAX_LINE_SIZE 512 // максимальная длина строки
 
+// обработка строки
+void processing_line(const char *line, int *max, int *min);
 
-void processing_line(const char* line, int *max, int *min);
-int generate_random_line(char **line);
+// генерация рандомной строки
+void generate_random_line(char **line);
+
+// возвращает количество цифр в неотрицательном числе
 int num_of_tens(int num);
-void producer_cycle(char* filename);
-void consumer_cycle(char* filename);
 
+// цикл производителя
+void producer_cycle(char *filename);
 
-
+// цикл потребителя
+void consumer_cycle(char *filename);
 
 #endif

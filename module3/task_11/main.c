@@ -1,6 +1,6 @@
 #include "header.h"
 
-int main(){
-    cycle();
-    return 0;
+int main() {
+  cycle();
+  return 0;
 }

@@ -1,6 +1,6 @@
 #include "header.h"
 
-int main(){
-    command_cycle();
-    return 1;
+int main() {
+  command_cycle();
+  return 1;
 }

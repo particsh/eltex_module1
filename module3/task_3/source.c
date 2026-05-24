@@ -4,11 +4,11 @@
 
 void menu(Person *target, int size) {
   int flag = 1;
-  int choice = 0;
   while (flag) {
-    printf("*Книга контактов*\nВыберите опцию\n1. Добавить контакт\n2. Редактировать контакт\n3. "
+    printf("*Книга контактов*\nВыберите опцию\n1. Добавить контакт\n2. "
+           "Редактировать контакт\n3. "
            "Удалить контакт\n4. Посмотреть контакт\n5. Выход из меню\n");
-    choice = safe_read_int("Выберите опцию: ");
+    int choice = safe_read_int("Выберите опцию: ");
     switch (choice) {
     case 1:
       add_person(target, size);
@@ -70,13 +70,12 @@ int del_person(Person *target, int size) {
   return 0;
 }
 
-
 // добавление человека из списка
 
 int add_person(Person *target, int size) {
 
   // проверка указателя
-  
+
   if (target == NULL) {
     printf("Ошибка: указатель ведет на NULL\n");
     return 1;
@@ -99,7 +98,8 @@ int add_person(Person *target, int size) {
   char choice;
   printf("Вы хотите дальше заполнять поля контакта? (y/n): ");
   scanf(" %c", &choice);
-  while (getchar() != '\n'); // очистка буффера
+  while (getchar() != '\n')
+    ; // очистка буффера
 
   if (choice == 'y' || choice == 'Y') {
     safe_read_string(target[position].Patronymic, MAX_NAME_LEN,
@@ -120,7 +120,8 @@ int add_person(Person *target, int size) {
         tmp[len - 1] = '\0';
       else {
         int ch;
-        while ((ch = getchar()) != '\n' && ch != EOF);
+        while ((ch = getchar()) != '\n' && ch != EOF)
+          ;
       }
       if (tmp[0] == '\0') {
         flag = 0;
@@ -185,7 +186,7 @@ int add_person(Person *target, int size) {
 int edit_person(Person *target, int size) {
 
   // проверка указателя
-  
+
   if (target == NULL) {
     printf("Ошибка: указатель ведет на NULL\n");
     return 1;
@@ -307,10 +308,10 @@ int edit_person(Person *target, int size) {
 
 // просмотр человека из списка
 
-int check_person(Person *target, int size) {
+int check_person(const Person *target, int size) {
 
   // проверка указателя
-  
+
   if (target == NULL) {
     printf("Ошибка: указатель ведет на NULL\n");
     return 1;
@@ -365,7 +366,7 @@ int check_person(Person *target, int size) {
 
 // актуальный размер массива
 
-int check_actual_size(Person *target, int size) {
+int check_actual_size(const Person *target, int size) {
   int actual_size = 0;
   if (target == NULL) {
     printf("Ошибка: указатель ведет на NULL\n");
@@ -381,7 +382,7 @@ int check_actual_size(Person *target, int size) {
 
 // поиск первого свободной ячейки в массиве
 
-int find_first_free(Person *target, int size) {
+int find_first_free(const Person *target, int size) {
   for (int i = 0; i < size; i++) {
     if (target[i].FirstName[0] == '\0')
       return i;
@@ -391,7 +392,7 @@ int find_first_free(Person *target, int size) {
 
 // Безопасаное чтение целого числа
 
-int safe_read_int(char *prompt) {
+int safe_read_int(const char *prompt) {
   int value;
   while (1) {
     printf("%s", prompt);
@@ -408,7 +409,7 @@ int safe_read_int(char *prompt) {
 
 // Безопасное чтение строки с огранинной длиной + сообщение
 
-void safe_read_string(char *buffer, int max_len, char *prompt) {
+void safe_read_string(char *buffer, int max_len, const char *prompt) {
   printf("%s", prompt);
   if (fgets(buffer, max_len, stdin) == NULL) {
     buffer[0] = '\0'; // вставка нуль символа в случае ошибки
@@ -419,56 +420,58 @@ void safe_read_string(char *buffer, int max_len, char *prompt) {
     buffer[len - 1] = '\0'; // вставка нуль символа в конец
   else {
     int ch;
-    while ((ch = getchar()) != '\n' && ch != EOF); // очистка буффера
+    while ((ch = getchar()) != '\n' && ch != EOF)
+      ; // очистка буффера
   }
 }
 
 // чтение файла
 
 int read_file(Person *target, int max_size) {
-    // открываем только для чтения
-    int fd = open("persons.dat", O_RDONLY);
-    if (fd == -1) {
-        return 0;  // файла нет — список пуст
-    }
+  // открываем только для чтения
+  int fd = open("persons.dat", O_RDONLY);
+  if (fd == -1) {
+    return 0; // файла нет — список пуст
+  }
 
-    int count = 0;
-    ssize_t bytes;
-    // проверяем соотвествие считанного размеру структуры и максимальный размер
-    while (count < max_size && 
-           (bytes = read(fd, &target[count], sizeof(Person))) == sizeof(Person)) {
-        count++;
-    }
+  int count = 0;
+  ssize_t bytes;
+  // проверяем соотвествие считанного размеру структуры и максимальный размер
+  while (count < max_size &&
+         (bytes = read(fd, &target[count], sizeof(Person))) == sizeof(Person)) {
+    count++;
+  }
 
-    if (bytes == -1) {
-        // ошибка чтения
-        close(fd);
-        return -1;
-    }
-
+  if (bytes == -1) {
+    // ошибка чтения
     close(fd);
-    return count;  // сколько контактов прочитано
+    return -1;
+  }
+
+  close(fd);
+  return count; // сколько контактов прочитано
 }
 
 // запись в файл
 
 int write_file(Person *target, int size) {
-    // открываем файл для записи + создаем если нет + обнуляем его, последнее - новые права на файл
-    int fd = open("persons.dat", O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    if (fd == -1) {
-        return -1;  // не удалось открыть
-    }
+  // открываем файл для записи + создаем если нет + обнуляем его, последнее -
+  // новые права на файл
+  int fd = open("persons.dat", O_WRONLY | O_CREAT | O_TRUNC, 0644);
+  if (fd == -1) {
+    return -1; // не удалось открыть
+  }
 
-    for (int i = 0; i < size; i++) {
-        // запись в файл
-        ssize_t written = write(fd, &target[i], sizeof(Person));
-        // если не соответсвует размеру - закрываем файл
-        if (written != sizeof(Person)) {
-            close(fd);
-            return -1;  // ошибка записи
-        }
+  for (int i = 0; i < size; i++) {
+    // запись в файл
+    ssize_t written = write(fd, &target[i], sizeof(Person));
+    // если не соответсвует размеру - закрываем файл
+    if (written != sizeof(Person)) {
+      close(fd);
+      return -1; // ошибка записи
     }
+  }
 
-    close(fd);
-    return size;  // успешно записано size записей
+  close(fd);
+  return size; // успешно записано size записей
 }
