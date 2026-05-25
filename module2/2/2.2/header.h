@@ -1,19 +1,17 @@
 #ifndef HEADER_H_
 #define HEADER_H_
 
-#include <float.h>
-#include <stdio.h>
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 
-void menu(); // меню
-void safe_read_string(char *buffer, int max_len, char *prompt); // безопасное чтение строки + сообщение
-double safe_read_double(char *prompt); // безопасное чтение действительного числа + сообщение
+void menu(void);
+void safe_read_string(char *buffer, int max_len, const char *prompt);
+double safe_read_double(const char *prompt);
 
-// функции операаций
 double add(double a, double b);
 double sub(double a, double b);
 double mul(double a, double b);
-double div(double a, double b);
+double divide(double a, double b);
 
 #endif

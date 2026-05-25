@@ -1,83 +1,93 @@
 #include "header.h"
 
-void menu(){
-
-    // заполняем память нулями
-    char action[25] = {0};
-    double a, b = 0;
-
-    while(1){
-
-        // читаем данные
-        safe_read_string(action, 25, "Введите желаемое действие: \n");
-        a = safe_read_double("Введите аргумент a: \n");
-        if (strcmp(action, "sin") && strcmp(action, "cos")){
-            b = safe_read_double("Введите аргумент b: \n");
-        }
-        
-
-        // выход из цикла
-        if (!strcmp(action, "end")){
-            break;
-        }
-
-        // выбор функции 
-        if (!strcmp(action, "add")){
-            printf("Результат: %f\n", add(a, b));
-        } else if(!strcmp(action, "sub")){
-            printf("Результат: %f\n", sub(a, b));
-        } else if(!strcmp(action, "mul")){
-            printf("Результат: %f\n", mul(a, b));
-        } else if(!strcmp(action, "div")){
-            printf("Результат: %f\n", div(a, b));
-        }  else if(!strcmp(action, "sin")){
-            printf("Результат: %f\n", sin(a));
-        }  else if(!strcmp(action, "cos")){
-            printf("Результат: %f\n", cos(b));
-        } else{
-            printf("Функция не найдена\n");
-        }
-
-
-
-
-    }
+// В этой версии список команд задан напрямую в коде.
+static void print_commands(void) {
+  printf("Доступные команды: add, sub, mul, div, sin, cos, end\n");
 }
 
-// Безопасное чтение действительного числа с огранинной длиной + сообщение
+// Главное меню: сначала выбирается операция, затем вводятся нужные аргументы.
+void menu(void) {
+  char action[25] = {0};
 
-double safe_read_double(char *prompt) {
+  print_commands();
+  while (1) {
+    safe_read_string(action, sizeof(action), "\nВведите действие: ");
+
+    if (strcmp(action, "end") == 0) {
+      break;
+    }
+
+    if (strcmp(action, "add") == 0 || strcmp(action, "sub") == 0 ||
+        strcmp(action, "mul") == 0 || strcmp(action, "div") == 0) {
+      double a = safe_read_double("Введите аргумент a: ");
+      double b = safe_read_double("Введите аргумент b: ");
+
+      if (strcmp(action, "add") == 0) {
+        printf("Результат: %.10g\n", add(a, b));
+      } else if (strcmp(action, "sub") == 0) {
+        printf("Результат: %.10g\n", sub(a, b));
+      } else if (strcmp(action, "mul") == 0) {
+        printf("Результат: %.10g\n", mul(a, b));
+      } else if (b == 0.0) {
+        printf("Ошибка: деление на ноль.\n");
+      } else {
+        printf("Результат: %.10g\n", divide(a, b));
+      }
+    } else if (strcmp(action, "sin") == 0 || strcmp(action, "cos") == 0) {
+      double a = safe_read_double("Введите аргумент: ");
+      if (strcmp(action, "sin") == 0) {
+        printf("Результат: %.10g\n", sin(a));
+      } else {
+        printf("Результат: %.10g\n", cos(a));
+      }
+    } else {
+      printf("Неизвестная команда: %s\n", action);
+      print_commands();
+    }
+  }
+}
+
+// Защищенный ввод числа с повтором при ошибке.
+double safe_read_double(const char *prompt) {
   double value;
+
   while (1) {
     printf("%s", prompt);
     if (scanf("%lf", &value) == 1) {
-      while (getchar() != '\n'); // очистка буффера
+      while (getchar() != '\n') {
+      }
       return value;
     }
+
     printf("Ошибка ввода. Введите действительное число.\n");
-    while (getchar() != '\n'); // очистка буффера
+    while (getchar() != '\n') {
+    }
   }
 }
 
-// Безопасное чтение строки с огранинной длиной + сообщение
-
-void safe_read_string(char *buffer, int max_len, char *prompt) {
+// Ввод строки с удалением завершающего '\n'.
+void safe_read_string(char *buffer, int max_len, const char *prompt) {
   printf("%s", prompt);
   if (fgets(buffer, max_len, stdin) == NULL) {
-    buffer[0] = '\0'; // вставка нуль символа в случае ошибки
+    buffer[0] = '\0';
     return;
   }
+
   size_t len = strlen(buffer);
-  if (len > 0 && buffer[len - 1] == '\n') // проверка на пустоту
-    buffer[len - 1] = '\0'; // вставка нуль символа в конец
-  else {
+  if (len > 0 && buffer[len - 1] == '\n') {
+    buffer[len - 1] = '\0';
+  } else {
     int ch;
-    while ((ch = getchar()) != '\n' && ch != EOF); // очистка буффера
+    while ((ch = getchar()) != '\n' && ch != EOF) {
+    }
   }
 }
 
-// Функции операций
+// Арифметические операции вынесены в отдельные функции по условию задания.
 double add(double a, double b) { return a + b; }
+
 double sub(double a, double b) { return a - b; }
+
 double mul(double a, double b) { return a * b; }
-double div(double a, double b) { return a / b; }
+
+double divide(double a, double b) { return a / b; }

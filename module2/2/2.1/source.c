@@ -1,15 +1,100 @@
 #include "header.h"
 
-// менюшка
+// Контакт считается занятым только если заполнены обязательные поля.
+static int is_used(const Person *person) {
+  return person->FirstName[0] != '\0' && person->LastName[0] != '\0';
+}
 
+// Повторяет ввод, пока пользователь не заполнит обязательную строку.
+static void read_required_string(char *buffer, int max_len, const char *prompt) {
+  do {
+    safe_read_string(buffer, max_len, prompt);
+    if (buffer[0] == '\0') {
+      printf("Поле обязательно для заполнения.\n");
+    }
+  } while (buffer[0] == '\0');
+}
+
+// Универсальный ввод списочных полей: телефоны, почты, соцсети, мессенджеры.
+static void read_string_list(char *items, int count, int item_len,
+                             const char *title) {
+  printf("%s, пустая строка - закончить\n", title);
+  for (int i = 0; i < count; i++) {
+    char prompt[64];
+    snprintf(prompt, sizeof(prompt), "%d: ", i + 1);
+    safe_read_string(items + i * item_len, item_len, prompt);
+    if (items[i * item_len] == '\0') {
+      break;
+    }
+  }
+}
+
+// Очищает списочное поле перед повторным вводом при редактировании.
+static void clear_list(char *items, int count, int item_len) {
+  for (int i = 0; i < count; i++) {
+    items[i * item_len] = '\0';
+  }
+}
+
+// Печатает список значений или сообщает, что поле не заполнено.
+static void print_string_list(const char *title, char *items, int count,
+                              int item_len) {
+  int printed = 0;
+  for (int i = 0; i < count && items[i * item_len] != '\0'; i++) {
+    if (!printed) {
+      printf("%s:\n", title);
+      printed = 1;
+    }
+    printf("  %d. %s\n", i + 1, items + i * item_len);
+  }
+  if (!printed) {
+    printf("%s: не указано\n", title);
+  }
+}
+
+// Краткий формат нужен для меню выбора контакта.
+static void print_contact_short(const Person *person, int index) {
+  printf("%d. %s %s", index + 1, person->LastName, person->FirstName);
+  if (person->Patronymic[0] != '\0') {
+    printf(" %s", person->Patronymic);
+  }
+  printf("\n");
+}
+
+// Общая функция выбора контакта по номеру для просмотра, правки и удаления.
+static int choose_contact(Person *target, int size, const char *prompt) {
+  int actual_size = check_actual_size(target, size);
+  if (actual_size == 0) {
+    printf("Список контактов пуст.\n");
+    return -1;
+  }
+
+  for (int i = 0; i < actual_size; i++) {
+    print_contact_short(&target[i], i);
+  }
+
+  int choice = safe_read_int(prompt);
+  if (choice < 1 || choice > actual_size) {
+    printf("Неверный номер контакта.\n");
+    return -1;
+  }
+
+  return choice - 1;
+}
+
+// Основное меню телефонной книги на статическом массиве.
 void menu(Person *target, int size) {
   int flag = 1;
-  int choice = 0;
+
   while (flag) {
-    printf("*Книга контактов*\nВыберите опцию\n1. Добавить контакт\n2. Редактировать контакт\n3. "
-           "Удалить контакт\n4. Посмотреть контакт\n5. Выход из меню\n");
-    choice = safe_read_int("Выберите опцию: ");
-    switch (choice) {
+    printf("\n*Книга контактов*\n");
+    printf("1. Добавить контакт\n");
+    printf("2. Редактировать контакт\n");
+    printf("3. Удалить контакт\n");
+    printf("4. Посмотреть контакт\n");
+    printf("5. Выход\n");
+
+    switch (safe_read_int("Выберите опцию: ")) {
     case 1:
       add_person(target, size);
       break;
@@ -26,399 +111,245 @@ void menu(Person *target, int size) {
       flag = 0;
       break;
     default:
-      printf("Неверный выбор\n");
+      printf("Неверный выбор.\n");
+      break;
     }
   }
 }
 
-// удаление человека из списка
-
+// Удаление сдвигает хвост массива влево, чтобы внутри списка не было дыр.
 int del_person(Person *target, int size) {
-
-  // проверка указателя
-
   if (target == NULL) {
-    printf("Ошибка: указатель ведет на NULL\n");
+    printf("Ошибка: указатель ведет на NULL.\n");
     return 1;
   }
 
-  int actual_size = check_actual_size(target, size); // текущий размер
-
-  // проверка на пустоту
-  if (actual_size == 0) {
-    printf("Список контактов пуст, удалять нечего.\n");
+  int idx = choose_contact(target, size, "Выберите контакт для удаления: ");
+  if (idx < 0) {
     return 1;
   }
 
-  // вывод доступных контактов
-  for (int i = 0; i < actual_size; i++) {
-    printf("%d. %s %s\n", i + 1, target[i].FirstName, target[i].LastName);
+  for (int i = idx; i < size - 1; i++) {
+    target[i] = target[i + 1];
   }
+  memset(&target[size - 1], 0, sizeof(Person));
 
-  int choice = safe_read_int("Выберите по номеру цель для удаления: ");
-
-  // проверка выбора на выход за пределы
-  if (choice < 1 || choice > actual_size) {
-    printf("Неверный номер контакта.\n");
-    return 1;
-  }
-
-  int idx = choice - 1; // смещение на единицу
-  memset(&target[idx], 0, sizeof(Person)); // зануление памяти по указателю
-
-  printf("Контакт успешно удалён.\n");
+  printf("Контакт удален.\n");
   return 0;
 }
 
-
-// добавление человека из списка
-
+// Добавляет контакт в первую свободную ячейку массива.
 int add_person(Person *target, int size) {
-
-  // проверка указателя
-  
   if (target == NULL) {
-    printf("Ошибка: указатель ведет на NULL\n");
+    printf("Ошибка: указатель ведет на NULL.\n");
     return 1;
   }
 
-  // первая свободная ячейка
   int position = find_first_free(target, size);
-
-  // книга полностью заполнена
   if (position == -1) {
-    printf("Ошибка: список контактов полностью заполнен\n");
+    printf("Ошибка: список контактов полностью заполнен.\n");
     return 1;
   }
 
-  safe_read_string(target[position].FirstName, MAX_NAME_LEN,
-                   "Введите имя контакта: ");
-  safe_read_string(target[position].LastName, MAX_NAME_LEN,
-                   "Введите фамилию контакта: ");
+  memset(&target[position], 0, sizeof(Person));
+  read_required_string(target[position].LastName, MAX_NAME_LEN,
+                       "Введите фамилию контакта: ");
+  read_required_string(target[position].FirstName, MAX_NAME_LEN,
+                       "Введите имя контакта: ");
 
-  char choice;
-  printf("Вы хотите дальше заполнять поля контакта? (y/n): ");
-  scanf(" %c", &choice);
-  while (getchar() != '\n'); // очистка буффера
+  safe_read_string(target[position].Patronymic, MAX_NAME_LEN,
+                   "Введите отчество контакта: ");
+  safe_read_string(target[position].PlaceOfWork, MAX_WORK_LEN,
+                   "Введите место работы контакта: ");
+  safe_read_string(target[position].JobTitle, MAX_POSITION_LEN,
+                   "Введите должность контакта: ");
 
-  if (choice == 'y' || choice == 'Y') {
-    safe_read_string(target[position].Patronymic, MAX_NAME_LEN,
-                     "Введите отчество контакта: ");
-    safe_read_string(target[position].PlaceOfWork, MAX_WORK_LEN,
-                     "Введите место работы контакта: ");
+  read_string_list((char *)target[position].NumbersOfPhone, MAX_PHONES,
+                   MAX_PHONE_LEN, "Введите номера телефонов");
+  read_string_list((char *)target[position].Emails, MAX_EMAILS, MAX_EMAIL_LEN,
+                   "Введите адреса электронной почты");
+  read_string_list((char *)target[position].LinksSocialNetwork, MAX_LINKS,
+                   MAX_LINK_LEN, "Введите ссылки на соцсети");
+  read_string_list((char *)target[position].Messengers, MAX_MESSENGERS,
+                   MAX_MESSENGER_LEN,
+                   "Введите профили в мессенджерах");
 
-    int flag = 1;
-    printf("Введите почты контакта (до %d), пустая строка - закончить\n",
-           MAX_EMAILS);
-    for (int i = 0; i < MAX_EMAILS && flag; i++) {
-      char tmp[MAX_EMAIL_LEN];
-      printf("Email %d: ", i + 1);
-      if (fgets(tmp, sizeof(tmp), stdin) == NULL)
-        break;
-      size_t len = strlen(tmp);
-      if (len > 0 && tmp[len - 1] == '\n')
-        tmp[len - 1] = '\0';
-      else {
-        int ch;
-        while ((ch = getchar()) != '\n' && ch != EOF);
-      }
-      if (tmp[0] == '\0') {
-        flag = 0;
-      } else {
-        strcpy(target[position].Emails[i], tmp);
-      }
-    }
-
-    printf(
-        "Введите номера телефона контакта (до %d), пустая строка - закончить\n",
-        MAX_PHONES);
-    flag = 1;
-    for (int i = 0; i < MAX_PHONES && flag; i++) {
-      char tmp[MAX_PHONE_LEN];
-      printf("Телефон %d: ", i + 1);
-      if (fgets(tmp, sizeof(tmp), stdin) == NULL)
-        break;
-      size_t len = strlen(tmp);
-      if (len > 0 && tmp[len - 1] == '\n')
-        tmp[len - 1] = '\0';
-      else {
-        int ch;
-        while ((ch = getchar()) != '\n' && ch != EOF)
-          ;
-      }
-      if (tmp[0] == '\0') {
-        flag = 0;
-      } else {
-        strcpy(target[position].NumbersOfPhone[i], tmp);
-      }
-    }
-
-    printf("Введите ссылки на соцсети контакта (до %d), пустая строка - "
-           "закончить\n",
-           MAX_LINKS);
-    flag = 1;
-    for (int i = 0; i < MAX_LINKS && flag; i++) {
-      char tmp[MAX_LINK_LEN];
-      printf("Соцсеть %d: ", i + 1);
-      if (fgets(tmp, sizeof(tmp), stdin) == NULL)
-        break;
-      size_t len = strlen(tmp);
-      if (len > 0 && tmp[len - 1] == '\n')
-        tmp[len - 1] = '\0';
-      else {
-        int ch;
-        while ((ch = getchar()) != '\n' && ch != EOF)
-          ;
-      }
-      if (tmp[0] == '\0') {
-        flag = 0;
-      } else {
-        strcpy(target[position].LinksSocialNetwork[i], tmp);
-      }
-    }
-  }
+  printf("Контакт добавлен.\n");
   return 0;
 }
 
-// редактор человека из списка
-
+// Для списочных полей редактирование сделано как полный повторный ввод списка.
 int edit_person(Person *target, int size) {
-
-  // проверка указателя
-  
   if (target == NULL) {
-    printf("Ошибка: указатель ведет на NULL\n");
+    printf("Ошибка: указатель ведет на NULL.\n");
     return 1;
   }
 
-  // проверка на пустоту
-  int actual_size = check_actual_size(target, size);
-  if (actual_size == 0) {
-    printf("Список контактов пуст.\n");
+  int idx =
+      choose_contact(target, size, "Выберите контакт для редактирования: ");
+  if (idx < 0) {
     return 1;
   }
 
-  for (int i = 0; i < actual_size; i++) {
-    printf("%d. %s %s\n", i + 1, target[i].FirstName, target[i].LastName);
-  }
+  printf("1. Фамилия\n");
+  printf("2. Имя\n");
+  printf("3. Отчество\n");
+  printf("4. Место работы\n");
+  printf("5. Должность\n");
+  printf("6. Номера телефонов\n");
+  printf("7. Адреса электронной почты\n");
+  printf("8. Ссылки на соцсети\n");
+  printf("9. Профили в мессенджерах\n");
 
-  int choice = safe_read_int("Выберите по номеру цель для редактирования: ");
-  if (choice < 1 || choice > actual_size) {
-    printf("Неверный номер контакта.\n");
-    return 1;
-  }
-  int idx = choice - 1;
-
-  printf("1. Имя\n2. Фамилия\n3. Отчество\n4. Место работы\n5. Адреса "
-         "электронной почты\n6. Номера телефонов\n7. Ссылки на соцсети\n");
-  choice = safe_read_int("Выберите по номеру поле для редактирования: ");
-  switch (choice) {
+  switch (safe_read_int("Выберите поле для редактирования: ")) {
   case 1:
-    safe_read_string(target[idx].FirstName, MAX_NAME_LEN,
-                     "Введите новое значение для имени: ");
+    read_required_string(target[idx].LastName, MAX_NAME_LEN,
+                         "Введите новую фамилию: ");
     break;
   case 2:
-    safe_read_string(target[idx].LastName, MAX_NAME_LEN,
-                     "Введите новое значение для фамилии: ");
+    read_required_string(target[idx].FirstName, MAX_NAME_LEN,
+                         "Введите новое имя: ");
     break;
   case 3:
     safe_read_string(target[idx].Patronymic, MAX_NAME_LEN,
-                     "Введите новое значение для отчества: ");
+                     "Введите новое отчество: ");
     break;
   case 4:
     safe_read_string(target[idx].PlaceOfWork, MAX_WORK_LEN,
-                     "Введите новое значение для места работы: ");
+                     "Введите новое место работы: ");
     break;
-  case 5: {
-    int email_count = 0;
-    while (email_count < MAX_EMAILS &&
-           target[idx].Emails[email_count][0] != '\0')
-      email_count++;
-    if (email_count == 0) {
-      printf("Нет адресов электронной почты для редактирования.\n");
-      break;
-    }
-    printf("Адреса электронной почты:\n");
-    for (int i = 0; i < email_count; i++)
-      printf("%d. %s\n", i + 1, target[idx].Emails[i]);
-
-    int email_choice =
-        safe_read_int("Выберите номер поля для редактирования: ");
-    if (email_choice < 1 || email_choice > email_count) {
-      printf("Неверный номер.\n");
-      break;
-    }
-    safe_read_string(target[idx].Emails[email_choice - 1], MAX_EMAIL_LEN,
-                     "Введите новое значение для адреса электронной почты: ");
+  case 5:
+    safe_read_string(target[idx].JobTitle, MAX_POSITION_LEN,
+                     "Введите новую должность: ");
     break;
-  }
-  case 6: {
-    int phone_count = 0;
-    while (phone_count < MAX_PHONES &&
-           target[idx].NumbersOfPhone[phone_count][0] != '\0')
-      phone_count++;
-    if (phone_count == 0) {
-      printf("Нет номеров телефонов для редактирования.\n");
-      break;
-    }
-    printf("Номера телефонов:\n");
-    for (int i = 0; i < phone_count; i++)
-      printf("%d. %s\n", i + 1, target[idx].NumbersOfPhone[i]);
-
-    int phone_choice =
-        safe_read_int("Выберите номер поля для редактирования: ");
-    if (phone_choice < 1 || phone_choice > phone_count) {
-      printf("Неверный номер.\n");
-      break;
-    }
-    safe_read_string(target[idx].NumbersOfPhone[phone_choice - 1],
-                     MAX_PHONE_LEN, "Введите новое значение для телефона: ");
+  case 6:
+    clear_list((char *)target[idx].NumbersOfPhone, MAX_PHONES, MAX_PHONE_LEN);
+    read_string_list((char *)target[idx].NumbersOfPhone, MAX_PHONES,
+                     MAX_PHONE_LEN, "Введите номера телефонов");
     break;
-  }
-  case 7: {
-    int link_count = 0;
-    while (link_count < MAX_LINKS &&
-           target[idx].LinksSocialNetwork[link_count][0] != '\0')
-      link_count++;
-    if (link_count == 0) {
-      printf("Нет ссылок на соцсети для редактирования.\n");
-      break;
-    }
-    printf("Ссылки на соцсети:\n");
-    for (int i = 0; i < link_count; i++)
-      printf("%d. %s\n", i + 1, target[idx].LinksSocialNetwork[i]);
-
-    int link_choice = safe_read_int("Выберите номер поля для редактирования: ");
-    if (link_choice < 1 || link_choice > link_count) {
-      printf("Неверный номер.\n");
-      break;
-    }
-    safe_read_string(target[idx].LinksSocialNetwork[link_choice - 1],
-                     MAX_LINK_LEN,
-                     "Введите новое значение для ссылки на соцсеть: ");
+  case 7:
+    clear_list((char *)target[idx].Emails, MAX_EMAILS, MAX_EMAIL_LEN);
+    read_string_list((char *)target[idx].Emails, MAX_EMAILS, MAX_EMAIL_LEN,
+                     "Введите адреса электронной почты");
     break;
-  }
+  case 8:
+    clear_list((char *)target[idx].LinksSocialNetwork, MAX_LINKS, MAX_LINK_LEN);
+    read_string_list((char *)target[idx].LinksSocialNetwork, MAX_LINKS,
+                     MAX_LINK_LEN, "Введите ссылки на соцсети");
+    break;
+  case 9:
+    clear_list((char *)target[idx].Messengers, MAX_MESSENGERS,
+               MAX_MESSENGER_LEN);
+    read_string_list((char *)target[idx].Messengers, MAX_MESSENGERS,
+                     MAX_MESSENGER_LEN,
+                     "Введите профили в мессенджерах");
+    break;
   default:
-    printf("Неверный выбор\n");
+    printf("Неверный выбор.\n");
     return 1;
   }
+
+  printf("Контакт обновлен.\n");
   return 0;
 }
 
-// просмотр человека из списка
-
+// Просмотр выводит обязательные и все заполненные необязательные поля.
 int check_person(Person *target, int size) {
-
-  // проверка указателя
-  
   if (target == NULL) {
-    printf("Ошибка: указатель ведет на NULL\n");
+    printf("Ошибка: указатель ведет на NULL.\n");
     return 1;
   }
-  int actual_size = check_actual_size(target, size);
-  if (actual_size == 0) {
-    printf("Список контактов пуст.\n");
-    return 0;
-  }
 
-  for (int i = 0; i < actual_size; i++) {
-    printf("%d. %s %s\n", i + 1, target[i].FirstName, target[i].LastName);
-  }
-
-  int choice = safe_read_int("Выберите по номеру цель для просмотра: ");
-  if (choice < 1 || choice > actual_size) {
-    printf("Неверный номер контакта.\n");
+  int idx = choose_contact(target, size, "Выберите контакт для просмотра: ");
+  if (idx < 0) {
     return 1;
   }
-  int idx = choice - 1;
 
-  printf("Имя: %s\n", target[idx].FirstName);
   printf("Фамилия: %s\n", target[idx].LastName);
-  if (target[idx].Patronymic[0] != '\0')
-    printf("Отчество: %s\n", target[idx].Patronymic);
-  if (target[idx].PlaceOfWork[0] != '\0')
-    printf("Место работы: %s\n", target[idx].PlaceOfWork);
-
-  printf("Адреса электронной почты:\n");
-  for (int i = 0; i < MAX_EMAILS; i++) {
-    if (target[idx].Emails[i][0] == '\0')
-      break;
-    printf("%d. %s\n", i + 1, target[idx].Emails[i]);
-  }
-
-  printf("Номера телефонов:\n");
-  for (int i = 0; i < MAX_PHONES; i++) {
-    if (target[idx].NumbersOfPhone[i][0] == '\0')
-      break;
-    printf("%d. %s\n", i + 1, target[idx].NumbersOfPhone[i]);
-  }
-
-  printf("Ссылки на соцсети:\n");
-  for (int i = 0; i < MAX_LINKS; i++) {
-    if (target[idx].LinksSocialNetwork[i][0] == '\0')
-      break;
-    printf("%d. %s\n", i + 1, target[idx].LinksSocialNetwork[i]);
-  }
+  printf("Имя: %s\n", target[idx].FirstName);
+  printf("Отчество: %s\n",
+         target[idx].Patronymic[0] ? target[idx].Patronymic : "не указано");
+  printf("Место работы: %s\n",
+         target[idx].PlaceOfWork[0] ? target[idx].PlaceOfWork : "не указано");
+  printf("Должность: %s\n",
+         target[idx].JobTitle[0] ? target[idx].JobTitle : "не указано");
+  print_string_list("Номера телефонов", (char *)target[idx].NumbersOfPhone,
+                    MAX_PHONES, MAX_PHONE_LEN);
+  print_string_list("Адреса электронной почты", (char *)target[idx].Emails,
+                    MAX_EMAILS, MAX_EMAIL_LEN);
+  print_string_list("Ссылки на соцсети",
+                    (char *)target[idx].LinksSocialNetwork, MAX_LINKS,
+                    MAX_LINK_LEN);
+  print_string_list("Профили в мессенджерах", (char *)target[idx].Messengers,
+                    MAX_MESSENGERS, MAX_MESSENGER_LEN);
 
   return 0;
 }
 
-// актуальный размер массива
-
+// Возвращает количество реально заполненных элементов массива.
 int check_actual_size(Person *target, int size) {
   int actual_size = 0;
   if (target == NULL) {
-    printf("Ошибка: указатель ведет на NULL\n");
-  } else {
-    for (int i = 0; i < size; i++) {
-      if (target[i].FirstName[0] != '\0') {
-        actual_size++;
-      }
+    printf("Ошибка: указатель ведет на NULL.\n");
+    return 0;
+  }
+
+  for (int i = 0; i < size; i++) {
+    if (is_used(&target[i])) {
+      actual_size++;
     }
   }
+
   return actual_size;
 }
 
-// поиск первого свободной ячейки в массиве
-
+// Ищет первую пустую ячейку для добавления нового контакта.
 int find_first_free(Person *target, int size) {
-  for (int i = 0; i < size; i++) {
-    if (target[i].FirstName[0] == '\0')
-      return i;
+  if (target == NULL) {
+    return -1;
   }
+
+  for (int i = 0; i < size; i++) {
+    if (!is_used(&target[i])) {
+      return i;
+    }
+  }
+
   return -1;
 }
 
-// Безопасаное чтение целого числа
-
-int safe_read_int(char *prompt) {
+// Защищенный ввод целого числа с очисткой остатка строки.
+int safe_read_int(const char *prompt) {
   int value;
+
   while (1) {
     printf("%s", prompt);
     if (scanf("%d", &value) == 1) {
-      while (getchar() != '\n') // очистка буффера
-        ;
+      while (getchar() != '\n') {
+      }
       return value;
     }
+
     printf("Ошибка ввода. Введите целое число.\n");
-    while (getchar() != '\n') // очистка буффера
-      ;
+    while (getchar() != '\n') {
+    }
   }
 }
 
-// Безопасное чтение строки с огранинной длиной + сообщение
-
-void safe_read_string(char *buffer, int max_len, char *prompt) {
+// Защищенный ввод строки с обрезкой символа новой строки.
+void safe_read_string(char *buffer, int max_len, const char *prompt) {
   printf("%s", prompt);
   if (fgets(buffer, max_len, stdin) == NULL) {
-    buffer[0] = '\0'; // вставка нуль символа в случае ошибки
+    buffer[0] = '\0';
     return;
   }
+
   size_t len = strlen(buffer);
-  if (len > 0 && buffer[len - 1] == '\n') // проверка на пустоту
-    buffer[len - 1] = '\0'; // вставка нуль символа в конец
-  else {
+  if (len > 0 && buffer[len - 1] == '\n') {
+    buffer[len - 1] = '\0';
+  } else {
     int ch;
-    while ((ch = getchar()) != '\n' && ch != EOF); // очистка буффера
+    while ((ch = getchar()) != '\n' && ch != EOF) {
+    }
   }
 }
