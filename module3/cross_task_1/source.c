@@ -15,7 +15,7 @@ static void signal_handler(int signo) {
 // raw socket с IP_HDRINCL требует заполнить IP заголовок самостоятельно
 static uint16_t checksum(const void *data, size_t len) {
   const uint16_t *words = data; // идем по буферу 16-битными словами
-  uint32_t sum = 0;             // сумма шире 16 бит, т.к. будут переносы
+  uint32_t sum = 0; // сумма шире 16 бит, т.к. будут переносы
 
   // складываем все полные 16-битные слова
   while (len > 1) {
@@ -54,7 +54,7 @@ void install_signal_handlers(void) {
   // заполняем структуру нулями, чтобы не оставить мусор в полях
   memset(&action, 0, sizeof(action));
   action.sa_handler = signal_handler; // функция, которая вызовется по сигналу
-  sigemptyset(&action.sa_mask);       // дополнительных блокировок сигналов нет
+  sigemptyset(&action.sa_mask); // дополнительных блокировок сигналов нет
 
   // выставляем один обработчик на Ctrl+C и обычное завершение процесса
   sigaction(SIGINT, &action, NULL);
@@ -118,9 +118,11 @@ int send_udp_packet(int socket_fd, uint32_t src_ip, uint16_t src_port,
   struct iphdr *ip = (struct iphdr *)packet; // IP заголовок в начале буфера
   struct udphdr *udp = (struct udphdr *)(packet + sizeof(struct iphdr));
   // данные идут сразу после IP и UDP заголовков
-  char *payload = (char *)(packet + sizeof(struct iphdr) + sizeof(struct udphdr));
+  char *payload =
+      (char *)(packet + sizeof(struct iphdr) + sizeof(struct udphdr));
   size_t payload_len = strlen(message);
-  size_t packet_len = sizeof(struct iphdr) + sizeof(struct udphdr) + payload_len;
+  size_t packet_len =
+      sizeof(struct iphdr) + sizeof(struct udphdr) + payload_len;
   struct sockaddr_in dst_addr;
   static uint16_t packet_id = 1;
 
@@ -176,16 +178,15 @@ int recv_udp_payload(int socket_fd, uint32_t expected_dst_ip,
                      uint16_t expected_src_port, uint32_t *src_ip,
                      uint16_t *src_port, char *payload, size_t payload_size) {
   unsigned char packet[MAX_BUFF];
-  ssize_t bytes_recv;
-  struct iphdr *ip;   // указатель на IP заголовок принятого пакета
+  struct iphdr *ip; // указатель на IP заголовок принятого пакета
   struct udphdr *udp; // указатель на UDP заголовок принятого пакета
-  size_t ip_len;      // длина IP заголовка, т.к. она может быть не 20 байт
-  size_t udp_len;     // длина UDP части
-  size_t data_len;    // длина полезной нагрузки
+  size_t ip_len; // длина IP заголовка, т.к. она может быть не 20 байт
+  size_t udp_len;  // длина UDP части
+  size_t data_len; // длина полезной нагрузки
 
   while (running) {
     // raw socket получает много UDP пакетов, поэтому дальше идет фильтрация
-    bytes_recv = recv(socket_fd, packet, sizeof(packet), 0);
+    ssize_t bytes_recv = recv(socket_fd, packet, sizeof(packet), 0);
     if (bytes_recv < 0) {
       if (errno == EINTR) {
         continue;
@@ -216,8 +217,7 @@ int recv_udp_payload(int socket_fd, uint32_t expected_dst_ip,
     }
 
     // фильтруем по адресу и порту назначения
-    if (ip->daddr != expected_dst_ip ||
-        ntohs(udp->dest) != expected_dst_port) {
+    if (ip->daddr != expected_dst_ip || ntohs(udp->dest) != expected_dst_port) {
       continue;
     }
 
@@ -317,9 +317,9 @@ void clear_clients(ClientNode *head) {
 
 // основной цикл сервера
 void cycle_server(const char *server_ip_text, const char *server_port_text) {
-  int socket_fd;              // файловый дескриптор raw socket
-  uint32_t server_ip;         // адрес сервера в сетевом порядке байт
-  uint16_t server_port;       // UDP порт сервера
+  int socket_fd; // файловый дескриптор raw socket
+  uint32_t server_ip; // адрес сервера в сетевом порядке байт
+  uint16_t server_port; // UDP порт сервера
   ClientNode *clients = NULL; // список клиентов и их счетчиков
 
   // проверяем аргументы запуска
@@ -346,9 +346,9 @@ void cycle_server(const char *server_ip_text, const char *server_port_text) {
     uint32_t client_ip;
     uint16_t client_port;
     // принимаем только пакеты, которые пришли на ip/port сервера
-    int bytes = recv_udp_payload(socket_fd, server_ip, server_port, 0, 0,
-                                 &client_ip, &client_port, message,
-                                 sizeof(message));
+    int bytes =
+        recv_udp_payload(socket_fd, server_ip, server_port, 0, 0, &client_ip,
+                         &client_port, message, sizeof(message));
 
     // если чтение прервалось или пакет не подходит - продолжаем цикл
     if (bytes < 0) {
@@ -365,7 +365,8 @@ void cycle_server(const char *server_ip_text, const char *server_port_text) {
     }
 
     // находим клиента или создаем новую запись со счетчиком 0
-    ClientNode *client = find_or_create_client(&clients, client_ip, client_port);
+    ClientNode *client =
+        find_or_create_client(&clients, client_ip, client_port);
     if (client == NULL) {
       printf("Ошибка выделения памяти для клиента.\n");
       continue;
@@ -389,11 +390,11 @@ void cycle_server(const char *server_ip_text, const char *server_port_text) {
 // основной цикл клиента
 void cycle_client(const char *client_ip_text, const char *client_port_text,
                   const char *server_ip_text, const char *server_port_text) {
-  int socket_fd;        // файловый дескриптор raw socket
-  uint32_t client_ip;   // ip клиента в сетевом порядке байт
-  uint32_t server_ip;   // ip сервера в сетевом порядке байт
-  uint16_t client_port; // порт клиента
-  uint16_t server_port; // порт сервера
+  int socket_fd;      // файловый дескриптор raw socket
+  uint32_t client_ip; // ip клиента в сетевом порядке байт
+  uint32_t server_ip; // ip сервера в сетевом порядке байт
+  uint16_t client_port;          // порт клиента
+  uint16_t server_port;          // порт сервера
   char message[MAX_PAYLOAD + 1]; // буфер под ввод пользователя
 
   // проверяем все параметры запуска клиента

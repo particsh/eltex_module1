@@ -1,6 +1,8 @@
 #ifndef HEADER_H_
 #define HEADER_H_
 
+#define _POSIX_C_SOURCE 200809Las
+
 #include <arpa/inet.h>
 #include <errno.h>
 #include <netinet/in.h>

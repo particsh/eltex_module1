@@ -3,7 +3,7 @@
 int main(int argc, char *argv[]) {
   // серверу нужны только адрес и порт, на которые он будет фильтровать пакеты
   if (argc != 3) {
-    printf("Использование: %s <server_ip> <server_port>\n", argv[0]);
+    printf("Использование: %s *server_ip* *server_port*\n", argv[0]);
     return 1;
   }
 

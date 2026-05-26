@@ -3,11 +3,14 @@ CC = gcc
 CFLAGS = -Wall -Wextra -Werror
 LDFLAGS = -lrt
 
+# каталоги
+SRC_DIR = .
+
 # файлы
-SRC_FILES = main.c source.c
+SRC_FILES = $(wildcard $(SRC_DIR)/*.c)
 
 # цель
-TARGET = bin/taxi
+TARGET = bin/app
 
 all: build
 
@@ -21,7 +24,11 @@ clean:
 style_check:
 	clang-format -n *.c *.h
 
+leaks_check:
+	valgrind --tool=memcheck --leak-check=yes ./$(TARGET)
+	rm *.info
+
 cpp_check:
-	cppcheck --enable=all --suppress=missingIncludeSystem ./
+	cppcheck --enable=all --suppress=missingIncludeSystem --suppress=checkersReport ./
 
 rebuild: clean all

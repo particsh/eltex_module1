@@ -3,8 +3,8 @@
 int main(int argc, char *argv[]) {
   // клиенту нужны 4 аргумента: свой ip/port и ip/port сервера
   if (argc != 5) {
-    printf("Использование: %s <client_ip> <client_port> <server_ip> "
-           "<server_port>\n",
+    printf("Использование: %s *client_ip* *client_port* *server_ip* "
+           "*server_port*\n",
            argv[0]);
     return 1;
   }

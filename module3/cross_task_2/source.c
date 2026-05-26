@@ -11,7 +11,8 @@ static void signal_handler(int signo) {
   running = 0;
 }
 
-// имя общей очереди ответов содержит pid CLI, чтобы не конфликтовать с другими запусками
+// имя общей очереди ответов содержит pid CLI, чтобы не конфликтовать с другими
+// запусками
 static void make_response_queue_name(char *buffer, size_t size) {
   snprintf(buffer, size, "/taxi_resp_%ld", (long)getpid());
 }
@@ -48,8 +49,8 @@ static int parse_positive_int(const char *text, int *value) {
 
 // отправка команды в очередь конкретного driver
 static int send_command(DriverInfo *driver, const DriverCommand *command) {
-  if (mq_send(driver->command_queue, (const char *)command,
-              sizeof(*command), 0) != 0) {
+  if (mq_send(driver->command_queue, (const char *)command, sizeof(*command),
+              0) != 0) {
     perror("mq_send");
     return 0;
   }
@@ -87,10 +88,11 @@ static int receive_response(TaxiApp *app, DriverResponse *response) {
 // ожидание ответа на конкретный запрос
 // select используется как мультиплексирование для дескриптора очереди сообщений
 static int wait_response(TaxiApp *app, pid_t pid, int request_id) {
-  int response_fd = (int)app->response_queue; // mqd_t в Linux можно ждать в select
+  int response_fd =
+      (int)app->response_queue; // mqd_t в Linux можно ждать в select
 
   while (running) {
-    fd_set read_fds;       // набор дескрипторов для select
+    fd_set read_fds;        // набор дескрипторов для select
     struct timeval timeout; // ограничение ожидания ответа
     int ready;
 
@@ -170,7 +172,8 @@ static void fill_status_response(DriverResponse *response, int busy,
 }
 
 // отправка ответа driver обратно в CLI
-static void send_response(mqd_t response_queue, const DriverResponse *response) {
+static void send_response(mqd_t response_queue,
+                          const DriverResponse *response) {
   if (mq_send(response_queue, (const char *)response, sizeof(*response), 0) !=
       0) {
     perror("mq_send response");
@@ -208,7 +211,7 @@ static void print_help(void) {
 
 // парсинг строки, введенной пользователем в CLI
 static void process_cli_command(TaxiApp *app, char *line) {
-  char *command = strtok(line, " \t\n");
+  const char *command = strtok(line, " \t\n");
 
   // пустая строка - ничего не делаем
   if (command == NULL) {
@@ -219,8 +222,8 @@ static void process_cli_command(TaxiApp *app, char *line) {
     // создание нового driver процесса
     create_driver(app);
   } else if (strcmp(command, "send_task") == 0) {
-    char *pid_text = strtok(NULL, " \t\n");
-    char *timer_text = strtok(NULL, " \t\n");
+    const char *pid_text = strtok(NULL, " \t\n");
+    const char *timer_text = strtok(NULL, " \t\n");
     int timer_value;
     int pid_value;
 
@@ -233,7 +236,7 @@ static void process_cli_command(TaxiApp *app, char *line) {
     }
     send_task(app, (pid_t)pid_value, timer_value);
   } else if (strcmp(command, "get_status") == 0) {
-    char *pid_text = strtok(NULL, " \t\n");
+    const char *pid_text = strtok(NULL, " \t\n");
     int pid_value;
 
     // get_status принимает только pid
@@ -366,9 +369,8 @@ int create_driver(TaxiApp *app) {
 
   // удаляем старую очередь с таким именем и создаем новую
   mq_unlink(command_queue_name);
-  command_queue =
-      mq_open(command_queue_name, O_CREAT | O_RDWR | O_NONBLOCK, 0600,
-              &command_attr);
+  command_queue = mq_open(command_queue_name, O_CREAT | O_RDWR | O_NONBLOCK,
+                          0600, &command_attr);
   if (command_queue == (mqd_t)-1) {
     perror("mq_open command");
     return 0;
@@ -506,8 +508,7 @@ void cleanup_app(TaxiApp *app) {
 void driver_process(const char *command_queue_name,
                     const char *response_queue_name) {
   // очередь команд открывается на чтение
-  mqd_t command_queue =
-      mq_open(command_queue_name, O_RDONLY | O_NONBLOCK);
+  mqd_t command_queue = mq_open(command_queue_name, O_RDONLY | O_NONBLOCK);
   // очередь ответов открывается на запись
   mqd_t response_queue = mq_open(response_queue_name, O_WRONLY | O_NONBLOCK);
   // timerfd нужен, чтобы не ждать task_timer в while/sleep
